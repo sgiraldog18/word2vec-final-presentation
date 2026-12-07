@@ -1,0 +1,32 @@
+First run: 10000 tokens, 10 epochs, 0.05 learning rate
+Epoch 1/10, Average Loss: 0.4747
+Epoch 2/10, Average Loss: 0.4341
+Epoch 3/10, Average Loss: 0.4287
+Epoch 4/10, Average Loss: 0.4244
+Epoch 5/10, Average Loss: 0.4207
+Epoch 6/10, Average Loss: 0.4172
+Epoch 7/10, Average Loss: 0.4143
+Epoch 8/10, Average Loss: 0.4118
+Epoch 9/10, Average Loss: 0.4103
+Epoch 10/10, Average Loss: 0.4083
+Training time: 105.69 seconds
+Training completed.
+Embedding shape: (327, 200)
+Context shape: (327, 200)
+Vocabulary size: 327
+Second Run: same parameters, Numpy operations instead of python loop
+Epoch 1/10, Average Loss: 0.6931
+Epoch 2/10, Average Loss: 0.7047
+Epoch 3/10, Average Loss: 16.1746
+Epoch 4/10, Average Loss: 23.0259
+Epoch 5/10, Average Loss: 23.0259
+Epoch 6/10, Average Loss: 23.0259
+Epoch 7/10, Average Loss: 23.0259
+Epoch 8/10, Average Loss: 23.0256
+Epoch 9/10, Average Loss: 4.6052
+Epoch 10/10, Average Loss: 23.0259
+Training time: 52.78 seconds
+Training completed.
+Embedding shape: (327, 200)
+Context shape: (327, 200)
+Vocabulary size: 327

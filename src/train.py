@@ -1,6 +1,7 @@
 import numpy as np
+from scipy.special import expit 
 
-from config import LEARNING_RATE, EMBEDDING_DIM, EPOCHS, CHUNK_SIZE
+from config import LEARNING_RATE, EMBEDDING_DIM, EPOCHS, CHUNK_SIZE, BATCH_SIZE
 from data import build_labels, add_negative_samples, load_text8, build_vocab
 
 def sigmoid(x):
@@ -38,34 +39,29 @@ def error_sgns(label, embedding, context):
     return error_value
 
 
-def epoch_sgns(embedding, context, labels, learning_rate = LEARNING_RATE):
+def batch_sgns(embedding, context, batch, learning_rate = LEARNING_RATE):
     """
-    Perform one epoch of training for the Skip-gram with Negative Sampling (SGNS) model.
+    Perform training for one batch using the Skip-gram with Negative Sampling (SGNS) model.
 
     Args:
         embedding (Numpy array NxD): The embedding vector.
         context (Numpy array NxD): The context vector.
-        labels (Numpy array Px3): The list of pairs (word, context, label) where label is (0 or 1).
+        batch (Numpy array Px3): The list of pairs (word, context, label) where label is (0 or 1).
         learning_rate (float): The learning rate for gradient descent.
     Returns:
-        None
+        average loss
     Side effects:
         Updates the embedding and context vectors in place.
     """
-    total_loss = 0.0
-    for word_idx, context_word_idx, label in labels:
-        # Compute the error
-        error_value = error_sgns(label, embedding[word_idx], context[context_word_idx])
+    center_idx, context_idx, labels = batch[:,0], batch[:,1], batch[:,2]  # (Px1), (Px1), (Px1)
+    E, C = embedding[center_idx], context[context_idx] # (PxD)
+    scores = (E * C).sum(axis=1)  #(PxD) added on D direction => (Px1)
+    error = labels - expit(scores)  #(P, )
+    np.add.at(embedding, center_idx, learning_rate * error[:,None] * C)
+    np.add.at(context, context_idx, learning_rate * error[:,None] * E)
+    return (-np.log(1-np.abs(error)+1e-12)).mean()  # Return average loss
 
-        total_loss += -np.log(1 - abs(error_value) + 1e-12)   # 1e-12 avoids log(0)
-
-        # Update the embedding and context vectors using gradient descent
-        previous_embedding = embedding[word_idx].copy()
-        embedding[word_idx] += learning_rate * error_value * context[context_word_idx]
-        context[context_word_idx] += learning_rate * error_value * previous_embedding
-    return total_loss/len(labels)  # Return average loss per label
-
-def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chunk_size=CHUNK_SIZE):
+def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chunk_size=CHUNK_SIZE, batch_size=BATCH_SIZE):
     """
     Train the Skip-gram with Negative Sampling (SGNS) model for a specified number of epochs.
 
@@ -96,11 +92,14 @@ def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chun
             chunk_tokens = tokens[start:start + chunk_size]
             
             positive_labels = build_labels(chunk_tokens, word2idx)
-            training_labels = add_negative_samples(positive_labels, freqs)
-            training_labels = training_labels[np.random.permutation(len(training_labels))]  # Shuffle the labels
+            batch_labels = add_negative_samples(positive_labels, freqs)
+            batch_labels = batch_labels[np.random.permutation(len(batch_labels))]  # Shuffle the labels
 
             # Train the model for the specified chunk
-            epoch_losses.append(epoch_sgns(embedding, context, training_labels, learning_rate))
+            batch_loss = []
+            for b in range(0, len(batch_labels), batch_size):
+                batch_loss.append(batch_sgns(embedding, context, batch_labels[b:b + batch_size], learning_rate))
+            epoch_losses.append(np.mean(batch_loss))
         print(f"Epoch {epoch + 1}/{epochs}, Average Loss: {np.mean(epoch_losses):.4f}")
 
     return embedding, context, word2idx, idx2word
