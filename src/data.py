@@ -2,18 +2,20 @@ import zipfile
 from collections import Counter
 import numpy as np
 
-from config import WINDOW_SIZE, MIN_COUNT
+from config import WINDOW_SIZE, MIN_FREQ_COUNT, NEGATIVE_SAMPLES
 
 def load_text8(max_tokens=None):
     """Load the text8 dataset."""
     text = zipfile.ZipFile("text8.zip").read("text8").decode()
-    tokens = text.split()
     if max_tokens is not None:
+        tokens = text.split(None, max_tokens)
         tokens = tokens[:max_tokens]
+    else:
+        tokens = text.split()
     return tokens
 
 
-def build_vocab(tokens, min_count=MIN_COUNT):
+def build_vocab(tokens, min_count=MIN_FREQ_COUNT):
     counts = Counter(tokens)
     idx2word = [w for w, c in counts.items() if c >= min_count]
     word2idx = {w: i for i, w in enumerate(idx2word)}
@@ -30,12 +32,12 @@ def build_labels(tokens, word2idx, window_size=WINDOW_SIZE):
         for j in range(start, end):
             if i != j:
                 context_word_idx = ids[j]
-                labels[i][k] = (word_idx, context_word_idx, 1)  # Positive sample
+                labels[i,k] = (word_idx, context_word_idx, 1)  # Positive sample
                 k += 1
     flat = labels.reshape(-1, 3)
     return flat[flat[:, 0] != -1]
 
-def add_negative_samples(labels, freqs, num_negatives=5, rng=None):
+def add_negative_samples(labels, freqs, num_negatives=NEGATIVE_SAMPLES, rng=None):
     """For each positive (center, context) row, draw num_negatives noise rows. add them to the labels array and return the new array."""
     rng = rng or np.random.default_rng()
     probabilities = freqs ** 0.75
