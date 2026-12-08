@@ -22,7 +22,7 @@ def most_similar_to_embedding(embedding, normalized, idx2word, used_idx, n=2):
     top_index = top_index[~np.isin(top_index, used_idx)][:n]
     return [idx2word[idx] for idx in top_index], similarity[top_index]
 
-def perform_word_operations(words, operations, normalized, word2idx, idx2word, n=5):
+def perform_word_operations(words, operations, normalized, word2idx, idx2word, n=10):
     if len(words) != len(operations) + 1:
         print("Wrong amount of operations for amount of words")
         return ([],[])

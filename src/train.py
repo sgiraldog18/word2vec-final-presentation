@@ -101,7 +101,6 @@ def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chun
         epoch_losses = []
         tokens_used = 0
         for start in range(0, len(tokens), chunk_size):
-            print(f"parsing chunk {(start/len(tokens))*100}%")
             chunk_tokens = tokens[start:start + chunk_size]
 
             ids = get_ids(chunk_tokens, word2idx)
