@@ -12,3 +12,5 @@ MIN_FREQ_COUNT = 5
 SUBSAMPLING_TOL = 10e-5
 
 SUBSAMPLING = True
+
+NUM_WORKERS = 4  # processes used by train_parallel.py
