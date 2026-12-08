@@ -68,11 +68,11 @@ def operation_main(words, operations, name=None):
 if __name__ == "__main__":
     import sys
     if "--word" in sys.argv:
-        if len(sys.argv) == 4:
+        if len(sys.argv) == 5:
             find_similar_main(sys.argv[-3], int(sys.argv[-2]), sys.argv[-1])
-        elif len(sys.argv) == 3:
+        elif len(sys.argv) == 4:
             find_similar_main(sys.argv[-2], name = sys.argv[-1])
-        elif len(sys.argv) == 2:
+        elif len(sys.argv) == 3:
             find_similar_main(sys.argv[-1])
     elif "--operations" in sys.argv:
         # Usage: python test.py word1 word2 ... --operations op1 op2 ... [name]

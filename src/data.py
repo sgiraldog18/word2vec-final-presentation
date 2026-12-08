@@ -81,7 +81,6 @@ def subsample(indices_list, keep_score, rng=None):
     rng = rng or np.random.default_rng()
     indices_array = np.asarray(indices_list)
     keep = rng.random(indices_array.size) < keep_score[indices_array]
-    #keep = [random[i] < keep_score[idx] for i, idx in enumerate(indices_array)]
     return indices_array[keep]
 
 def main():

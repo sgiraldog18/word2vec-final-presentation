@@ -97,25 +97,27 @@ def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chun
     embedding, context = initialize_embeddings(len(word2idx))
 
     for epoch in range(epochs):
+        rng = np.random.default_rng()
         epoch_losses = []
+        tokens_used = 0
         for start in range(0, len(tokens), chunk_size):
+            print(f"parsing chunk {(start/len(tokens))*100}%")
             chunk_tokens = tokens[start:start + chunk_size]
 
             ids = get_ids(chunk_tokens, word2idx)
-            print(f"length of ids before: {len(ids)}")
             if SUBSAMPLING:
-                ids = subsample(ids, keep_score)
-                print(f"length of ids after: {len(ids)}")
+                ids = subsample(ids, keep_score, rng)
+                tokens_used += len(ids)
             positive_labels = build_labels(ids)
-            batch_labels = add_negative_samples(positive_labels, freqs)
-            batch_labels = batch_labels[np.random.permutation(len(batch_labels))]  # Shuffle the labels
+            batch_labels = add_negative_samples(positive_labels, freqs, rng=rng)
+            batch_labels = batch_labels[rng.permutation(len(batch_labels))]  # Shuffle the labels
 
             # Train the model for the specified chunk
             batch_loss = []
             for b in range(0, len(batch_labels), batch_size):
                 batch_loss.append(batch_sgns(embedding, context, batch_labels[b:b + batch_size], learning_rate))
             epoch_losses.append(np.mean(batch_loss))
-        print(f"Epoch {epoch + 1}/{epochs}, Average Loss: {np.mean(epoch_losses):.4f}")
+        print(f"Epoch {epoch + 1}/{epochs}, Average Loss: {np.mean(epoch_losses):.4f}, Compression: {(tokens_used/len(tokens))*100}% of {len(tokens)}")
 
     return embedding, context, word2idx, idx2word
 
