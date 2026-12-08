@@ -1,8 +1,8 @@
 import numpy as np
 from scipy.special import expit 
 
-from config import LEARNING_RATE, EMBEDDING_DIM, EPOCHS, CHUNK_SIZE, BATCH_SIZE
-from data import build_labels, add_negative_samples, load_text8, build_vocab
+from config import LEARNING_RATE, EMBEDDING_DIM, EPOCHS, CHUNK_SIZE, BATCH_SIZE, SUBSAMPLING, SUBSAMPLING_TOL
+from data import build_labels, add_negative_samples, load_text8, build_vocab, get_ids, subsampling_score, subsample
 
 def sigmoid(x):
     """
@@ -71,7 +71,7 @@ def scatter_add(matrix, idx, updates):
     starts = np.flatnonzero(np.r_[True, idx_sorted[1:] != idx_sorted[:-1]])  # start of each run
     matrix[idx_sorted[starts]] += np.add.reduceat(updates_sorted, starts, axis=0)
 
-def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chunk_size=CHUNK_SIZE, batch_size=BATCH_SIZE):
+def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chunk_size=CHUNK_SIZE, batch_size=BATCH_SIZE, subsampling_tol = SUBSAMPLING_TOL):
     """
     Train the Skip-gram with Negative Sampling (SGNS) model for a specified number of epochs.
 
@@ -93,15 +93,20 @@ def train_sgns(max_tokens=None, epochs=EPOCHS, learning_rate=LEARNING_RATE, chun
 
     # Initialize vocab embeddings and context vectors for the current chunk
     word2idx, idx2word, freqs = build_vocab(tokens)
+    keep_score = subsampling_score(freqs, subsampling_tol)
     embedding, context = initialize_embeddings(len(word2idx))
 
-    # Split the tokens into chunks of 100,000 and build the vocabulary and labels for each chunk
     for epoch in range(epochs):
         epoch_losses = []
         for start in range(0, len(tokens), chunk_size):
             chunk_tokens = tokens[start:start + chunk_size]
-            
-            positive_labels = build_labels(chunk_tokens, word2idx)
+
+            ids = get_ids(chunk_tokens, word2idx)
+            print(f"length of ids before: {len(ids)}")
+            if SUBSAMPLING:
+                ids = subsample(ids, keep_score)
+                print(f"length of ids after: {len(ids)}")
+            positive_labels = build_labels(ids)
             batch_labels = add_negative_samples(positive_labels, freqs)
             batch_labels = batch_labels[np.random.permutation(len(batch_labels))]  # Shuffle the labels
 

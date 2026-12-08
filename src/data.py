@@ -2,7 +2,7 @@ import zipfile
 from collections import Counter
 import numpy as np
 
-from config import WINDOW_SIZE, MIN_FREQ_COUNT, NEGATIVE_SAMPLES
+from config import WINDOW_SIZE, MIN_FREQ_COUNT, NEGATIVE_SAMPLES, SUBSAMPLING_TOL
 
 def load_text8(max_tokens=None):
     """Load the text8 dataset."""
@@ -22,8 +22,10 @@ def build_vocab(tokens, min_count=MIN_FREQ_COUNT):
     freqs = np.array([counts[w] for w in idx2word], dtype=np.float64)
     return word2idx, idx2word, freqs
 
-def build_labels(tokens, word2idx, window_size=WINDOW_SIZE):
-    ids = [word2idx[word] for word in tokens if word in word2idx]
+def get_ids(tokens, word2idx):
+    return [word2idx[word] for word in tokens if word in word2idx]
+
+def build_labels(ids, window_size=WINDOW_SIZE):
     labels = -1 * np.ones((len(ids), 2 * window_size, 3), dtype=np.int32)  # (target_word_idx, context_word_idx, label)
     for i, word_idx in enumerate(ids):
         start = max(0, i - window_size)
@@ -71,6 +73,17 @@ def build_negative_labels(centers, negatives, num_negatives):
     negative_labels[:, 2] = 0  # Negative samples have label 0
     return negative_labels
 
+def subsampling_score(freq, tol=SUBSAMPLING_TOL):
+    probabilities = freq / freq.sum()
+    return np.minimum(np.sqrt(tol/probabilities), 1)
+
+def subsample(indices_list, keep_score, rng=None):
+    rng = rng or np.random.default_rng()
+    indices_array = np.asarray(indices_list)
+    keep = rng.random(indices_array.size) < keep_score[indices_array]
+    #keep = [random[i] < keep_score[idx] for i, idx in enumerate(indices_array)]
+    return indices_array[keep]
+
 def main():
     tokens = ["the", "cat", "sat", "on", "the", "mat"]
     word2idx, idx2word, freqs = build_vocab(tokens, min_count=1)
@@ -87,5 +100,17 @@ def main():
     assert training_labels.shape == (20, 3), training_labels.shape
     assert (training_labels[:, 2] == 1).sum() == 10
     assert (training_labels[:, 2] == 0).sum() == 10
+
+
+def test_subsample():
+    rng = np.random.default_rng(0)
+    ids = np.array([0] * 90000 + [1] * 9990 + [2] * 10)
+    freqs = np.array([90000, 9990, 10], dtype=np.float64)   # f = 0.9, 0.0999, 0.0001
+    keep_score = subsampling_score(freqs, tol=1e-3)
+    out = subsample(ids, keep_score, rng)
+    kept = np.bincount(out, minlength=3) / np.array([90000, 9990, 10])
+    print(keep_score)    # expected: about [0.033, 0.100, 1.0]
+    print(kept)          # should be close to that
+
 if __name__ == "__main__":
-    main()
+    test_subsample()
