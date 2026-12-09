@@ -72,10 +72,12 @@ def worker(worker_id, num_workers, ids_path, freqs_path, embedding_name, context
     # Same training loop as train_sgns in train.py, just on my_ids.
     for epoch in range(epochs):
         epoch_losses = []
+        tokens_used = 0
         for chunk_start in range(0, len(my_ids), chunk_size):
             chunk_ids = np.asarray(my_ids[chunk_start:chunk_start + chunk_size])
             if SUBSAMPLING:
                 chunk_ids = subsample(chunk_ids, keep_score, rng)
+                tokens_used += len(ids)
             positive_labels = build_labels(chunk_ids)
             batch_labels = add_negative_samples(positive_labels, freqs, rng=rng)
             batch_labels = batch_labels[rng.permutation(len(batch_labels))]  # Shuffle the labels
@@ -84,7 +86,7 @@ def worker(worker_id, num_workers, ids_path, freqs_path, embedding_name, context
             for b in range(0, len(batch_labels), batch_size):
                 batch_loss.append(batch_sgns(embedding, context, batch_labels[b:b + batch_size], learning_rate))
             epoch_losses.append(np.mean(batch_loss))
-        print(f"[worker {worker_id}] Epoch {epoch + 1}/{epochs}, Average Loss: {np.mean(epoch_losses):.4f}", flush=True)
+        print(f"[worker {worker_id}] Epoch {epoch + 1}/{epochs}, Average Loss: {np.mean(epoch_losses):.4f}, Compression: {(tokens_used/len(ids))*100}% of {len(ids)}", flush=True)
 
     # Drop the numpy views before closing the blocks they point into.
     del embedding, context, ids, my_ids
